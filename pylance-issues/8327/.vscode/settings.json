@@ -1,0 +1,13 @@
+{
+  "python.analysis.autoSearchPaths": false,
+  "python.analysis.diagnosticMode": "workspace",
+  "python.analysis.diagnosticSeverityOverrides": {
+    "reportMissingImports": "error"
+  },
+  "python.analysis.diagnosticsSource": "Pylance",
+  "python.analysis.enableAsyncProgram": true,
+  "python.analysis.enableExternalTypeServer": true,
+  "python.analysis.extraPaths": [],
+  "python.analysis.typeCheckingMode": "basic",
+  "python.analysis.useLegacyTypeServerBackgroundProcess": true
+}
