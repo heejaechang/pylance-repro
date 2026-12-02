@@ -1,50 +1,30 @@
-Issue: https://github.com/microsoft/pylance-release/issues/8329
+# #8329: Pyrefly-backed attribute hovers report Any for explicitly typed Envelope fields
 
-## Saved failed scenarios
-- Repeated suggestion dismissal/edit pressure followed by fresh uncanceled complete callable, finite member inventory and typed-field requests.
+- Issue: https://github.com/microsoft/pylance-release/issues/8329
+- Public reconstruction: https://github.com/heejaechang/pylance-repro/tree/82ba08f00a947d7a9d4a192c4b4cd8773c932d57/pylance-issues/8329
+- Labels at intake: none.
+- Summary: saved runs showed `Any` for explicitly typed `Envelope` members through a Pyrefly TSP backend. The public `model.py` is reconstructed, not the original fixture. Fresh reproduction was not established by the reporter.
 
 ## Reproduction steps
-1. Open the prepared folder containing consumer.py, model.py, requirements.txt, and .vscode/settings.json. The supporting model.py reconstructs the recorded type declarations; it is not the original fixture.
-2. Use Python 3.13.14 and install the declared dependency with `python -m pip install -r requirements.txt`.
-3. Use Pylance with Pyrefly 1.4.1 configured as its external Type Server Protocol backend. The saved settings retain `python.analysis.diagnosticsSource: "Pylance"`, but do not include the backend launch or selection configuration; installing the Python package alone does not establish that this backend is active.
-4. Open consumer.py in its supplied eight-line form. Hover the attribute name in `member: str = value.name` at line 5, column 22, and the attribute count in `count: int = value.count` at line 6, column 21. Compare the hover types with the declarations in model.py.
-5. Append these temporary typed-field probes after `# churn`, save, and hover field_00 and field_47:
-```python
-first: str = value.field_00
-last: str = value.field_47
-```
-These assignments provide the first/last field accesses described in the saved evidence; their original assignment text was not supplied.
-6. Remove the two temporary probe lines and save, restoring consumer.py exactly to its supplied initial contents. Request fresh hovers for value.name and value.count.
 
-Saved entry file: `consumer.py`.
-
-## Expected behavior
-The hover for value.name reports str, and the hover for value.count reports int, matching the model declarations.
-The hovers for value.field_00 and value.field_47 report str, matching their explicit annotations.
-
-## Actual behavior
-In the saved observations, value.name and value.count hovered as Any while the source was valid after repair.
-The temporary value.field_00 and value.field_47 accesses also hovered as Any despite their recorded str annotations. Model and consumer diagnostic inventories were empty after repair.
-After removing the temporary accesses and restoring the entire initial consumer text exactly, fresh name and count hovers still returned Any.
-
-## Environment
-- Target version: 2026.3.1
-- Public availability at report preparation: This version is published on Visual Studio Marketplace (checked 2026-12-02 20:00 UTC).
-- Observed Pylance version: 2026.3.1
-- Build availability: 2026.3.1 is published on Visual Studio Marketplace, checked 2026-12-02 20:00 UTC. The saved checks used candidate and comparison builds; equivalence of those artifacts to the Marketplace package was not recorded.
-- VS Code version: unknown (not recorded)
-- Python version: 3.13.14
-- Operating system: unknown (not recorded)
+1. Use Python 3.13.14 and install `requirements.txt` in an issue-owned `.venv`. The verification used the helper-managed reusable environment at `../../evidence/8329/.venv`, outside the publishable scenario folder.
+2. Open this folder in VS Code with Pylance 2026.3.1. Select the `.venv` interpreter. Verify the `.venv` Pyrefly executable reports version 1.4.1.
+3. The supplied `.vscode/settings.json` intentionally retains the reported `Pylance` value. For the verification run, after interpreter selection, set workspace `python.analysis.pyreflyVersion` to the verified absolute executable path, then set `python.analysis.diagnosticsSource` to `Pylance + Pyrefly`. These are documented test setup choices, not recovered reporter configuration. Require evidence that the external process starts with `tsp` and serves requests.
+4. Open the complete eight-line `consumer.py`, which imports sibling `model.py`. Hover `value.name` (line 5, column 22) and `value.count` (line 6, column 21). Expected types: `str` and `int`.
+5. Append and save `first: str = value.field_00` and `last: str = value.field_47` after `# churn`. Hover both attributes; expected `str`.
+6. Remove the two probe lines, save, and restore `consumer.py` byte-for-byte. Request fresh name/count hovers.
 
 ## Evidence and limitations
-This report uses saved test results and a public copy of the retained repro. Verification was not rerun. Any privacy or portability changes to the public copy are listed below.
 
-Prepared from completed saved evidence only. The public copy has not been freshly tested.
-The original model.py was not supplied. The added model.py is a standalone supporting reconstruction with exactly field_00 through field_47, name: str, count: int, and the recorded render and weights signatures. Its defaults, method bodies, and build implementation are harmless supporting choices, not recovered original code. Reproduction of the saved mismatch with this reconstruction is not established.
-The original consumer.py and supplied settings are unchanged. requirements.txt declares the recorded Pyrefly version without an interpreter-specific path. Exact external-backend launch and selection settings were absent and have not been guessed.
-The typed-field mismatch occurred on both saved builds. On the comparison build, name and count already returned Any before the edit sequence. The evidence does not establish a newly introduced regression or a churn-induced failure.
-The recorded pressure sequence delivered eight suggestion-trigger, Escape, End/type, and save cycles without awaiting completion contents. These were not purely nonsemantic edits: one observed line became `xxxx# churnxxxx`, and the unknown-name diagnostic for xxxx was expected for that text. Reported field comparisons exclude invalid intermediate source and were taken after repairs.
-The comparison run did not naturally produce the same intermediate edit layout and used disclosed editor-range repairs. One incorrect repair temporarily left `namexx`; that intermediate hover was excluded from the field comparison.
-Callable consistency and member inventory were not failures: fresh completions retained all 48 fields plus name, count, render, and weights; weights signature help returned `(scale: float) -> list[float]`; and the complete render hover was unchanged after restoring the initial consumer text.
-model.py was adjusted for public sharing; the original saved file was not changed or rerun.
-requirements.txt was adjusted for public sharing; the original saved file was not changed or rerun.
+- Scenario files: `consumer.py` and supporting `model.py`; dependency pin: `requirements.txt`; reported baseline setting: `.vscode/settings.json`.
+- No code from the original private fixture is included. This is the issue-linked public reconstruction, retaining all 48 typed fields, method signatures, full consumer text, and comment.
+- The original backend launch/selection configuration, VS Code version, OS, and saved artifact hashes are unknown.
+- Saved evidence reported `Any` both before and after edits; it does not establish a regression or churn causation.
+- Exact suggestion-pressure history and invalid intermediate text cannot be recovered. The defined, valid-source append/save/remove/save sequence above is testable; pressure is a supplemental check only.
+- Fresh verification reproduced all six hover mismatches: initial name/count, appended field_00/field_47, and restored name/count all rendered `Any`. Tested with Pylance 2026.3.1, Pyrefly 1.4.1, Python 3.13.14, Windows 10.0.26300.0, and VS Code 1.149.0 in a headless 1920x1080 workbench.
+- External backend readiness was established with the launch-owned Pyrefly executable running `tsp`, startup/connection logs, and completed editor-origin hover requests. The diagnostics-source setting alone was not treated as proof.
+- The append/save/remove/save trigger was tested; no pressure sequence was needed because initial hovers already failed. Consumer/model diagnostics were empty after readiness. Consumer and settings bytes were restored and the owned VS Code/Pylance/Pyrefly processes exited.
+- A separate current-repository TSP test found bare member-name queries return `null` while full member-access expressions return correct `str`/`int`. Current source displays `Unknown`, unlike the installed build's `Any`: the exact installed-build producer remains untraced.
+- Evidence is outside this folder under `.generated/issueSweeper/evidence/8329/attempts/20261202T203336Z-12b34e8f-67b4-4267-b58e-9ee57e0c0651/`, including `report.md`, `playwright-result.json`, hover screenshots/receipts, `runtime-provenance.json`, `mechanism-trace-confirmation.json`, and `RCA_EVIDENCE_REPORT.md`.
+- The tested exact-version installed package and loaded bundles were fingerprinted, but the original Marketplace VSIX hash was not available. No equivalence to the reporter's saved builds or claim that a fix was verified is made.
+- Intake MODE=verify means verify whether the report reproduces, not verify a code fix. There is no supplied fix, DIFF_ID, or paired baseline/fix build.
