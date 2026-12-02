@@ -1,49 +1,82 @@
-Issue: https://github.com/microsoft/pylance-release/issues/8333
+# Inherited attribute and property hovers with Pyrefly
 
-## Saved failed scenarios
-- Complete an externally supplied Gauge instance, then hover inherited label and float property scaled.
+Original issue: https://github.com/microsoft/pylance-release/issues/8333
+
+Reporter context: after member completion on a `Gauge` instance, an inherited
+`str` attribute hovered as `Any`. A `float` property also hovered as a callable
+on the saved Pylance 2026.3.1 comparison. The saved candidate showed the expected
+property type but still showed `Any` for the inherited attribute.
+
+Analysis-suggested labels: `bug`, `hover`, `pyrefly` (live labels not rechecked).
+No additional linked issue or duplicate is established by this investigation.
 
 ## Reproduction steps
-1. Use the supplied main.py, .vscode/settings.json, and requirements.txt together in a standalone folder. Leave main.py unchanged.
-2. Create a virtual environment with `python -m venv .venv`. On Windows, install the declared dependency with `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`.
-3. Run `.\.venv\Scripts\pyrefly.exe --version` and confirm version 1.4.1, matching the recorded environment. On other operating systems, use the corresponding executables inside the virtual environment.
-4. Open the folder in VS Code with the Python extension and Pylance 2026.3.1. This published version reproduced the inherited-label failure in the saved comparison.
-5. Before requesting completion or hover, temporarily set `python.analysis.diagnosticsSource` to `Pylance`. Select the newly created virtual environment as the Python interpreter, configure the workspace `pyreflyVersion` setting to use that environment's Pyrefly executable, and then set `python.analysis.diagnosticsSource` to `Pylance + Pyrefly`. Keep `python.analysis.enableAsyncProgram` enabled, as supplied in the prepared settings.
-6. Open main.py and wait for language-server initialization to finish. Do not edit the document during the following operations.
-7. First request member completion at line 20, column 18, immediately after `gauge.` and before `render` in `rendered = gauge.render(precision=1)`. Do not insert another period. The saved operation was `vscode.executeCompletionItemProvider` at zero-based position (19,17), with trigger character `.`.
-8. Next hover over `label` in `label = gauge.label` at line 18, column 16. The saved hover used this one-based position.
-9. Finally hover over `scaled` in `reading = gauge.scaled` at line 19, column 18. Preserve the completion, inherited-label hover, and property-hover order without intervening edits.
 
-Saved entry file: `main.py`.
-
-## Expected behavior
-Hovering over `gauge.label` should show `str`: `Named.__init__` receives `label: str` and assigns it to `self.label`, and Gauge inherits Named.
-The final `gauge.scaled` hover should represent the property's value as `float`, matching its return annotation, rather than presenting it as a callable.
-
-## Actual behavior
-The evaluated candidate and the published 2026.3.1 comparison both returned `(variable) label: Any` for the inherited `gauge.label` hover instead of `str`.
-The final property hover differed between builds. The 2026.3.1 comparison returned `(property) scaled: (self: Self@Gauge) -> float`, recorded as a callable placeholder rather than the expected value representation. The evaluated candidate correctly returned `(property) scaled: float`.
-
-## Environment
-- Target version: 2026.3.1
-- Public availability at report preparation: This version is published on Visual Studio Marketplace (checked 2026-12-02 20:27 UTC).
-- Observed Pylance version: 2026.3.1 (comparison build); evaluated candidate version unknown (not recorded)
-- Build availability: 2026.3.1 was published on Visual Studio Marketplace, checked 2026-12-02 at 20:27 UTC. Evaluated candidate availability unknown (not recorded).
-- VS Code version: unknown (not recorded)
-- Python version: unknown (not recorded)
-- Operating system: unknown (not recorded)
+1. Use `scenarios/issue_8333.py`, `requirements.txt`, and
+   `.vscode/settings.json` together. The Python scenario preserves the complete
+   supplied public `main.py` code and its line positions.
+2. Create an isolated Python virtual environment and install `requirements.txt`.
+   Verify that its Pyrefly executable reports version 1.4.1. Install the Python
+   extension and Pylance in VS Code. The historical comparison used Pylance
+   2026.3.1; record the exact build for any fresh run.
+3. Temporarily select `python.analysis.diagnosticsSource = "Pylance"`. Select the
+   virtual environment's interpreter, then set the workspace's
+   `python.analysis.pyreflyVersion` to its absolute verified Pyrefly executable.
+   Restore `python.analysis.diagnosticsSource = "Pylance + Pyrefly"` and leave
+   `python.analysis.enableAsyncProgram = true`. The executable path is
+   machine-local setup, intentionally not embedded in this public workspace.
+4. Open `scenarios/issue_8333.py`. Wait for Python, Pylance and the external TSP
+   server to initialize. Leave the file unchanged throughout the sequence.
+5. First request member completion immediately after `gauge.` and before the
+   existing `render` on line 20, column 18 (zero-based position `(19, 17)`,
+   trigger character `.`). Do **not** insert another period. The saved sequence
+   used `vscode.executeCompletionItemProvider`; a rendered editor suggest
+   invocation is a separately identified user-boundary observation.
+6. Hover inherited `label` in `label = gauge.label` at one-based line 18,
+   column 16. Expected type: `str`, not `Any`.
+7. Hover `scaled` in `reading = gauge.scaled` at one-based line 19, column 18.
+   Expected property value type: `float`, not a callable signature.
+8. Keep completion, label hover, and property hover in that order, with no edits.
+   Record diagnostics, completion labels and whether the list is incomplete.
 
 ## Evidence and limitations
-This report uses saved test results and a public copy of the retained repro. Verification was not rerun. Any privacy or portability changes to the public copy are listed below.
 
-This public repro was prepared from saved evidence. The prepared files and instructions were not freshly tested, and nothing was published.
-The inherited-label failure occurred on both builds. The saved comparison did not identify it as a new regression and suppressed the shared failure from new-regression reporting without erasing the observed failure.
-The property-hover discrepancy was recorded only on the 2026.3.1 comparison; the evaluated candidate returned the expected float representation.
-Member completion successfully included `label`, `value`, `scaled`, and `render`, with `isIncomplete: true`. These completion results are context, not an additional failure.
-The saved diagnostics snapshots were empty. Both recorded sequences used the same unchanged fixture at document version 1.
-Pyrefly 1.4.1 was installed and its executable version verified in the saved environment. The original Python, VS Code, and operating-system versions were not recorded.
-The original supplied settings selected Pylance alone. The prepared settings enable the recorded combined diagnostics mode and asynchronous program, retain Trace analysis logging, and use a portable virtual-environment directory. The environment-specific Pyrefly executable path is intentionally not embedded; select the executable created locally during setup.
-requirements.txt was added to declare the recorded public dependency explicitly. main.py is unchanged, and no environment-specific package-feed configuration is included.
-.vscode/settings.json was adjusted for public sharing; the original saved file was not changed or rerun.
-requirements.txt was adjusted for public sharing; the original saved file was not changed or rerun.
-Local-only or unrelated editor settings were omitted from the portable copy.
+At workspace creation, the evidence is historical and supplied by the caller,
+not a fresh observation. Both saved builds showed `(variable) label: Any`.
+Pylance 2026.3.1 showed `(property) scaled: (self: Self@Gauge) -> float`; the
+unnamed candidate showed `(property) scaled: float`. Completion included
+`label`, `value`, `scaled`, and `render`, with `isIncomplete: true`; saved
+diagnostics were empty.
+
+Fresh verification on 2026-12-02 used real headless VS Code 1.149.0 on Windows,
+Python 3.14.6, and a verified 1920x1080 workbench. The exact no-edit provider
+sequence and corresponding editor-originated suggest/hover sequence both ran.
+External Pyrefly startup and TSP connection were established for each run.
+
+| Pylance | Pyrefly | Inherited `label` hover | `scaled` property hover |
+| --- | --- | --- | --- |
+| 2026.3.1 | 1.4.1 | `(variable) label: Any` | `(property) scaled: (self: Self@Gauge) -> float` |
+| 2026.4.101 prerelease | 1.4.1 | `(variable) label: Any` | `(property) scaled: float` |
+| 2026.4.101 prerelease | 1.5.0 | `(variable) label: Any` | `(property) scaled: float` |
+
+Completion included all four expected members; the supporting provider result
+was incomplete and diagnostics were empty. The file remained at document
+version 1, with no extra period or accepted completion. The portable two-key
+settings were restored after testing. The 1.5.0 comparison used a separate
+environment; `requirements.txt` intentionally retains the original 1.4.1 pin.
+
+The prerelease was the latest compatible version served by the configured
+Marketplace during the run, not a claim about all available builds. These are
+behavior comparisons, not proof that an identified local fix works.
+Screenshots, logs, setup receipts and result JSON are retained separately from
+this public workspace.
+
+The original VS Code, Python and OS versions and candidate build identity were
+not recorded. Exact reporter setup beyond the supplied public settings and
+sequence is unconfirmed. No save behavior or extra analysis settings are
+assumed. Pyrefly 1.5.0 did not resolve the inherited-label symptom in the tested
+prerelease combination. A separate current-checkout provider harness returned
+`Unknown`, not the product's `Any`; its debugger observed a null TSP response
+for the exact member query. That is a narrower mechanism observation, not a
+proven cause of the editor result. Any duplicate relationship and the full
+product causal producer remain unproven.
