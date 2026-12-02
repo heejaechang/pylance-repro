@@ -1,46 +1,78 @@
-Issue: https://github.com/microsoft/pylance-release/issues/8330
+# Generic method hovers show unresolved return types for Box[str] and Box[int] with Pyrefly
 
-## Saved failed scenarios
-- Hover two independently specialized generic methods, hover their union result, then complete a concretely specialized str result.
+- Issue: https://github.com/microsoft/pylance-release/issues/8330
+- Public reporter fixture: https://github.com/heejaechang/pylance-repro/tree/main/pylance-issues/8330
+- Labels at intake: none.
+
+The reporter's saved comparison shows `T` or `T@get` in both independently
+specialized `Box.get` method hovers, rather than `str` and `int`. The union
+result hover and positive string-member completions are supporting controls,
+not separate reported failures.
 
 ## Reproduction steps
-1. Open the prepared folder containing main.py, requirements.txt, and .vscode\settings.json in VS Code with the Python and Pylance extensions. Pylance 2026.3.1 is the published version recorded as exhibiting this behavior.
-2. Create a virtual environment using `python -m venv .venv`, activate it using your platform's activation command, and install the declared backend using `python -m pip install -r requirements.txt`. The fixture uses Python 3.10+ union syntax; the original Python version was not recorded.
-3. Select the virtual environment with Python: Select Interpreter. Set `python.analysis.pyreflyVersion` to the Pyrefly executable installed in that environment. This machine-specific executable path is intentionally not embedded in the public settings.
-4. Use the supplied workspace settings: `python.analysis.diagnosticsSource` is `Pylance + Pyrefly`, and `python.analysis.enableAsyncProgram` is true. The saved session used Pyrefly 1.4.1 and recorded successful backend initialization.
-5. Open main.py without changing its contents. Request a hover over `get` in `text = text_box.get()` at one-based line 18, column 18. The receiver is explicitly declared as `Box[str]`.
-6. Next, request a hover over `get` in `number = number_box.get()` at one-based line 19, column 22. The receiver is explicitly declared as `Box[int]`. Compare both displayed return types with their concrete receiver specializations.
-7. For the recorded comparison context, next hover over `value` at one-based line 17, column 3, in `value = mixed.get()`.
-8. Finally, request completion immediately after `text.` in the existing `capital = text.upper()` expression. The saved call was `vscode.executeCompletionItemProvider` at zero-based line 19, character 15, with trigger character `.`. This completion observation was supporting context, not another failure.
 
-Saved entry file: `main.py`.
-
-## Expected behavior
-Hovering over `text_box.get` shows a method return type specialized to `str`.
-Hovering over `number_box.get` shows a method return type specialized to `int`.
-
-## Actual behavior
-Both method hovers in the comparison build returned `(method) def get(self: Self@Box) -> T@get`, leaving the return type unresolved instead of displaying the respective `str` and `int` specializations.
-Pylance 2026.3.1 exhibited the same specialization failure: both method hovers returned `(method) def get(self: Self@Box) -> T`.
-
-## Environment
-- Target version: 2026.3.1
-- Public availability at report preparation: This version is published on Visual Studio Marketplace (checked 2026-12-02 20:27 UTC).
-- Observed Pylance version: 2026.3.1 (recorded baseline); comparison build version unknown (not recorded)
-- Build availability: 2026.3.1 is published on Visual Studio Marketplace, according to the availability lookup recorded on 2026-12-02. Comparison build availability: unknown (not recorded).
-- VS Code version: unknown (not recorded)
-- Python version: unknown (not recorded)
-- Operating system: unknown (not recorded)
+1. Open this folder in VS Code with Python and Pylance. The reported published
+   comparison used Pylance 2026.3.1; the other comparison build was not recorded.
+2. Create and select a Python 3.10+ virtual environment, then install
+   `requirements.txt` with that environment's interpreter. Verify the installed
+   `pyrefly --version` and that the executable supports `tsp`.
+3. Before enabling the Pyrefly backend, select the environment and set the
+   workspace's `python.analysis.pyreflyVersion` to its literal absolute Pyrefly
+   executable path. The portable settings deliberately omit this machine-local
+   path. Keep `python.analysis.diagnosticsSource` as `"Pylance + Pyrefly"` and
+   `python.analysis.enableAsyncProgram` as `true`; establish backend readiness.
+4. Open `scenarios/issue_8330.py` unchanged. This is the reporter's complete
+   `main.py` content, renamed without changing line positions.
+5. First hover `get` on one-based line 18, column 18:
+   `text = text_box.get()`. Expect the return type `str`.
+6. Next hover `get` on one-based line 19, column 22:
+   `number = number_box.get()`. Expect the return type `int`.
+7. Next hover `value` on one-based line 17, column 3:
+   `value = mixed.get()`. The saved control displayed `value: int | str`.
+8. Finally request completion immediately after `text.` in
+   `capital = text.upper()`, one-based line 20, column 16 (zero-based 19,15).
+   The original saved provider request used trigger character `"."`. Check
+   positive members `upper` and `split`; it returned `isIncomplete: true`,
+   so do not claim a complete inventory.
+9. Record diagnostics after analysis settles. The reporter's snapshot was empty.
 
 ## Evidence and limitations
-This report uses saved test results and a public copy of the retained repro. Verification was not rerun. Any privacy or portability changes to the public copy are listed below.
 
-The saved comparison observed the failure on both builds and did not identify it as a regression. Both used the same interpreter, Pyrefly 1.4.1 executable, settings, unchanged fixture, and ordered provider calls.
-The recorded configuration combined Pylance and Pyrefly with asynchronous analysis enabled. These observations do not establish which component owns the hover behavior.
-The `value` hover correctly displayed `value: int | str`. Completion included `upper` and `split`, satisfying the recorded positive-member expectation, but returned `isIncomplete: true`; no complete completion inventory is claimed.
-The saved complete diagnostics snapshot was empty, and main.py remained at document version 1. No diagnostic failure is reported.
-The public settings restore the recorded diagnostics source and asynchronous-analysis setting. The environment-specific backend path is omitted and must be selected for the local installation.
-requirements.txt declares the recorded Pyrefly version using its public package name. Availability of a matching public package was not established by the supplied evidence.
-The public copy preserves main.py unchanged and was prepared from saved evidence, not freshly executed.
-.vscode/settings.json was adjusted for public sharing; the original saved file was not changed or rerun.
-requirements.txt was adjusted for public sharing; the original saved file was not changed or rerun.
+`scenarios/issue_8330.py`, `requirements.txt`, and `.vscode/settings.json`
+retain the concrete code, exact declared Pyrefly package pin, ordered hover
+checks, union/completion controls, and async backend settings.
+
+The reporter saved `(method) def get(self: Self@Box) -> T@get` for both
+specializations on an unnamed comparison build, and `-> T` on Pylance
+2026.3.1. Those are historical observations, not results from this workspace.
+The public copy's requirements and settings were adjusted for sharing and were
+not rerun by the reporter. Original OS, VS Code version, Python version,
+comparison-build identity, and public Pyrefly 1.4.1 binary equivalence remain
+unconfirmed. These gaps do not make the concrete scenario ineligible.
+
+Investigation run `20261202T204605Z-387ec5f4-7e00-42bc-b71b-a701806a25c8`
+reproduced both method-hover failures in real headless VS Code at 1920x1080,
+using Marketplace prerelease Pylance 2026.4.101, Python 3.14.6 on Windows, and
+the public Pyrefly 1.4.1 package. The requested prerelease channel resolved to
+that exact Pylance build. The verified Pyrefly executable initialized a TSP
+connection before the checks.
+
+The ordered `get` hovers both displayed
+`(method) def get(self: Self@Box) -> T@get`. The subsequent `value` hover
+displayed `int | str`. The editor showed a populated string-completion widget;
+the supporting original provider request returned `upper` and `split` with
+`isIncomplete: true`. Diagnostics were empty after backend initialization.
+The scenario remained unchanged at document version 1. The owned editor and
+Pyrefly processes exited after testing, and portable settings were restored.
+
+A separate temporary source-harness test reproduced both hovers. Debugger
+inspection observed absent use-site types followed by a generic declaration
+fallback. This narrows the integration mechanism but does not establish
+upstream ownership: the source harness used a different Python language-version
+configuration, and its checkout was not proven identical to the Marketplace
+bundle. The original reporter environment and unnamed comparison build remain
+unconfirmed.
+
+Run-owned environment paths, logs, screenshots, debugger evidence, and acceptance
+records are retained separately, outside this public workspace. No
+machine-specific executable path is required in the shared files.

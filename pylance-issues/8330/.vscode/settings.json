@@ -1,4 +1,4 @@
 {
-  "python.analysis.diagnosticsSource": "Pylance + Pyrefly",
-  "python.analysis.enableAsyncProgram": true
+    "python.analysis.diagnosticsSource": "Pylance + Pyrefly",
+    "python.analysis.enableAsyncProgram": true
 }
