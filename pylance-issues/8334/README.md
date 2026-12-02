@@ -1,67 +1,83 @@
-Issue: https://github.com/microsoft/pylance-release/issues/8334
+# External Pyrefly: missing cross-file argument diagnostic and inconsistent executable replacement
 
-## Saved failed scenarios
-- Replace ready executable A with separately installed B without changing interpreter; repair the original cross-file argument.
+Issue: https://github.com/microsoft/pylance-release/issues/8334
+Public reconstructed repro: https://github.com/heejaechang/pylance-repro/tree/main/pylance-issues/8334
+Labels at analysis: none.
+
+The reporter's saved runs had a correct cross-file hover but no argument diagnostic.
+One run replaced provider A with B; another retained A. Both compared builds
+lacked the initial diagnostic, so no candidate regression was established.
 
 ## Reproduction steps
-1. Open the prepared folder in VS Code with Pylance enabled. The saved environment records Pylance 2026.3.1. These steps require a build exposing the external diagnostics-source selection and the pyreflyVersion executable setting.
-2. Create two separate provider installations from the included requirements.txt. Windows example commands:
-```powershell
-python -m venv .pyrefly-a
-python -m venv .pyrefly-b
-.\.pyrefly-a\Scripts\python.exe -m pip install -r requirements.txt
-.\.pyrefly-b\Scripts\python.exe -m pip install -r requirements.txt
-```
-3. Select the primary Python interpreter for the workspace and keep it unchanged throughout. Do not select either provider installation as the workspace interpreter.
-4. Keep main.py initially unchanged:
-```python
-from api import is_ready
 
-status: bool = is_ready(41)
-```
-The accompanying api.py declares is_ready(value: str) -> bool. Workspace settings retain basic type checking and openFilesOnly diagnostics.
-5. Select the external Pyrefly diagnostics source. Set pyreflyVersion to executable A, .\.pyrefly-a\Scripts\pyrefly.exe, resolving that workspace-relative location in the setting's path picker if necessary.
-6. Open main.py. Wait for A to start and its background connection to become ready, then hover over is_ready to obtain its semantic signature. Inspect the complete diagnostics for main.py and wait 10 seconds for bad-argument-type.
-7. After A is ready, change only pyreflyVersion to executable B, .\.pyrefly-b\Scripts\pyrefly.exe. Leave the Python interpreter, source files, diagnostics source, and other settings unchanged.
-8. Observe whether B starts and A retires. Hover over is_ready again, inspect the complete diagnostics, and wait another 10 seconds for bad-argument-type.
-9. Change only is_ready(41) to is_ready("yes") in main.py and save. Obtain the current hover and inspect two subsequent complete diagnostic inventories.
-
-Saved entry file: `main.py`.
-
-## Expected behavior
-With executable A ready, passing the integer 41 to a parameter annotated str should produce the required bad-argument-type diagnostic.
-Changing only pyreflyVersion from A to B should start B and retire A without changing the workspace interpreter.
-After B becomes ready, the unchanged invalid call should still have its argument-type diagnostic.
-After saving is_ready("yes"), the argument-type diagnostic should disappear while the function signature remains available.
-
-## Actual behavior
-Both recorded runs returned the expected string-parameter, bool-returning hover before the executable switch, but their complete diagnostic inventories were empty. Each initial 10-second wait for bad-argument-type timed out.
-In one run, B started and connected after the executable setting changed, and A retired. The hover remained correct, but the diagnostic inventory was still empty and another 10-second wait for bad-argument-type timed out.
-In the comparison run, selecting B did not start B: A remained alive with its original executable. The hover remained correct, the diagnostic inventory was empty, and the second 10-second diagnostic wait timed out.
-After changing the argument to "yes" and saving, both runs returned correct hovers and two empty diagnostic inventories. Because neither run had reported the original error, these observations do not demonstrate diagnostic removal.
-
-## Environment
-- Target version: 2026.3.1
-- Public availability at report preparation: This version is published on Visual Studio Marketplace (checked 2026-12-02 20:38 UTC).
-- Observed Pylance version: 2026.3.1
-- Build availability: Version 2026.3.1 was published on Visual Studio Marketplace according to the lookup at 2026-12-02 20:38 UTC. The recorded runs used locally installed VSIX builds.
-- VS Code version: unknown (not recorded)
-- Python version: unknown (not recorded)
-- Operating system: unknown (not recorded)
+1. Use a Pylance build exposing `python.analysis.diagnosticsSource` and
+   `python.analysis.pyreflyVersion`. Record its exact artifact and VS Code version.
+2. Create separate provider virtual environments A and B. Install
+   `requirements.txt` into each using its own Python, and verify both
+   `pyrefly --version` executables. Select a third Python environment as the
+   workspace interpreter; do not change it during the scenario.
+3. Keep `main.py` and `api.py` unchanged initially. Basic checking and
+   open-files-only diagnostics are recorded in `.vscode/settings.json`.
+   The initial built-in source setting only prevents inherited provider startup.
+4. Set `python.analysis.pyreflyVersion` to A's literal absolute executable path,
+   then set `python.analysis.diagnosticsSource` to `Pylance + Pyrefly`.
+5. Open `main.py`; establish A's startup and TSP connection readiness. Hover
+   `is_ready` in the call and inspect complete diagnostics. Wait up to 10 seconds
+   for `bad-argument-type` at `is_ready(41)`.
+6. Change only `python.analysis.pyreflyVersion` to B's literal absolute path.
+   Do not reload or change interpreters. Establish B's startup/connection and A's
+   retirement; repeat hover and diagnostic observations.
+7. Change only the call in `main.py` to `is_ready("yes")` and save. Inspect
+   hover and two complete diagnostic inventories. Diagnostic removal can only
+   pass if the invalid call first produced the expected error.
 
 ## Evidence and limitations
-This report uses saved test results and a public copy of the retained repro. Verification was not rerun. Any privacy or portability changes to the public copy are listed below.
 
-This public copy was prepared from saved evidence. It was not freshly installed, executed, or verified.
-The accepted check failed on both compared builds; the recorded comparison did not identify the missing diagnostic as a regression introduced by the candidate build.
-The missing diagnostic was already observed before changing executables. The comparison run retained A, so its post-selection observations cannot be attributed to B.
-The original api.py was not included in the supplied files. A minimal supporting implementation was reconstructed from the recorded is_ready(value: str) -> bool signature. Its runtime implementation is not claimed to match the original fixture.
-The supplied settings explicitly selected Pylance diagnostics, while the recorded procedure selected an external source. That override was removed. External-source selection and executable pinning remain explicit reproduction steps because their complete JSON setting names and accepted values were not supplied.
-requirements.txt declares the recorded Pyrefly version, 1.4.1, using the public package name. Dependency installation was not attempted during preparation.
-Setup commands use Windows virtual-environment layouts for portability of the prepared instructions; the verification operating system was not recorded.
-Marketplace availability of the version label does not establish that its published artifact matches either locally installed build or exposes the same external-provider controls.
-Local-only and unrelated editor settings were omitted. The invalid call in main.py was preserved.
-Local-only or unrelated editor settings were omitted from the portable copy.
-.vscode/settings.json was adjusted for public sharing; the original saved file was not changed or rerun.
-api.py was adjusted for public sharing; the original saved file was not changed or rerun.
-requirements.txt was adjusted for public sharing; the original saved file was not changed or rerun.
+- `main.py` preserves the reported invalid call; `api.py` is reconstructed from
+  the recorded signature, not the reporter's original implementation.
+- The original runs recorded Pylance 2026.3.1 but used unidentified local VSIX
+  builds. Their OS, VS Code version and Python version are unknown. A Marketplace
+  version label is not proof of those original build bytes or controls.
+- The public copy was previously unverified. Its main.py call, reconstructed
+  api.py signature, package pin and action sequence match concrete issue steps.
+- The complete original effective settings and readiness/process logs are
+  unavailable. Missing diagnostics before switching and inconsistent replacement
+  are separate assertions; a correct hover alone does not establish Pyrefly
+  diagnostic readiness. Empty diagnostics after repair do not prove removal.
+- This workspace is a useful partial scenario, not a proven full-fidelity
+  reconstruction. Fresh investigation results will be summarized below; private
+  environment paths and native logs belong outside this public workspace.
+
+### Fresh investigation: 2026-12-02
+
+Tested headlessly at 1920x1080 on Windows 11 build 26300, VS Code 1.149.0,
+Marketplace prerelease Pylance 2026.4.101, Python 3.14.6 and separately installed
+Pyrefly 1.4.1 providers. The primary interpreter remained a third environment.
+These are not the unidentified original VSIX builds.
+
+- Without a Pyrefly config, A and B both returned the expected signature and
+  empty diagnostics; 10-second `bad-argument-type` waits timed out. Repair then
+  yielded two empty inventories; this original sequence does not prove removal.
+- A-to-B replacement succeeded: B started and initialized, and A retired.
+  The reported retained-A behavior was not reproduced in this single transition.
+- A discriminating CLI control on the same invalid files returned zero errors
+  for Pyrefly's `basic` preset but `bad-argument-type` for `default` and `strict`.
+- Changing only Pylance's checking setting to `standard` did not enable the
+  diagnostic. Adding the following temporary **Pyrefly** config did:
+
+  ```toml
+  # pyrefly.toml in this workspace root
+  preset = "default"
+  ```
+
+- With that config, the diagnostic appeared in VS Code, including a rendered
+  Pyrefly hover, even with Pylance checking restored to `basic`. Repairing the
+  call removed the observed error; restoring `41` returned it. Changing only
+  the Pyrefly preset to `basic` cleared it again.
+
+This demonstrates configuration-dependent Pyrefly behavior, not a proven
+Pylance diagnostic-transport defect. No source fix or regression attribution
+was established. Exact original VSIX artifacts and retained-A logs are still
+needed for the replacement symptom. The temporary Pyrefly config was removed,
+the invalid call restored, and machine-local executable paths removed from
+settings so the retained workspace still exercises the original partial scenario.
