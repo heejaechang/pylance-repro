@@ -1,47 +1,42 @@
-Issue: https://github.com/microsoft/pylance-release/issues/8326
+# Issue 8326: subscriptions TypeError during reload after disabling Python Environments for a workspace
 
-## Saved failed scenarios
-- Workspace-disable the real optional extension, reload with false preference, then verify legacy interpreter selection and Pylance semantics.
+Original issue: https://github.com/microsoft/pylance-release/issues/8326
+
+Linked public repro: https://github.com/heejaechang/pylance-repro/tree/main/pylance-issues/8326
+
+Labels at analysis fetch: none.
+
+The reporter observed a subscriptions-related TypeError while Python Environments deactivated during a reload after Disable (Workspace). Interpreter selection, `marker: str` hover, and the complete diagnostic inventory reportedly remained healthy. The error occurred in both previously compared local builds; their equivalence to Marketplace Pylance 2026.3.1 was not established.
 
 ## Reproduction steps
-1. Open the prepared folder containing boundary.py and .vscode/settings.json in VS Code. Have a Python interpreter available; boundary.py uses only the Python standard library and requires no third-party Python packages.
-2. Start with Python, Pylance, and Python Environments installed and enabled. Jupyter was also enabled and ready in the recorded setup.
-3. Use the supplied workspace settings: "python.useEnvironmentsExtension": false and "python.analysis.typeCheckingMode": "basic".
-4. In the Extensions view, open the installed Python Environments extension's Manage menu and choose Disable (Workspace). Leave Python and Pylance enabled. The recorded operation did not display a dependency warning or require disabling either extension.
-5. Run Developer: Reload Window once. Inspect the extension-host output for an error while Python Environments deactivates during that reload.
-6. After reload, inspect the Python Environments extension details and confirm that it is disabled for this workspace. The saved checks confirmed that the same workspace remained open and Python, Pylance, and Jupyter were ready.
-7. With the preference still false, select the prepared interpreter for this folder using legacy Python interpreter selection. The saved checks invoked the legacy selection callback and confirmed that the selected executable matched the prepared interpreter.
-8. Open boundary.py and hover over marker at line 5, column 3. Inspect the complete diagnostic list without filtering out diagnostic categories. These follow-up observations distinguish the deactivation error from a loss of Pylance functionality.
 
-Saved entry file: `boundary.py`.
+1. Open this folder in VS Code. Install and initially enable Python, Pylance, and Python Environments. Jupyter was enabled in the report, but is not an established requirement.
+2. Provide an available Python interpreter. `boundary.py` uses only the standard library; no third-party packages are needed.
+3. Keep `.vscode/settings.json` with `python.useEnvironmentsExtension` explicitly `false` and `python.analysis.typeCheckingMode` explicitly `basic`. Verify their effective values.
+4. Open `boundary.py`. In the Extensions view, open the Python Environments Manage menu and choose **Disable (Workspace)**. Leave Python and Pylance enabled. Record any dependency warning rather than assuming it is absent.
+5. Run **Developer: Reload Window** once. Preserve the pre-reload and replacement extension-host logs and the full text and stack of any deactivation error.
+6. Confirm the same workspace is open and Python Environments is disabled for this workspace while Python and Pylance remain available.
+7. With the preference still false, use legacy **Python: Select Interpreter** and select the available interpreter. Confirm the selected executable.
+8. In `boundary.py`, hover over `marker` at line 5, column 3. Expected: `marker: str`. After analysis settles, inspect all diagnostic categories. Expected: no diagnostics.
 
-## Expected behavior
-Disabling Python Environments for the workspace and reloading should complete without a deactivation TypeError involving subscriptions.
-Python Environments should remain disabled for that workspace while Python and Pylance remain available.
-With the preference false, legacy interpreter selection should retain the selected interpreter, and boundary.py should provide the marker: str hover with no diagnostics.
-
-## Actual behavior
-Python Environments deactivation reported a TypeError involving subscriptions during the requested reload after Disable (Workspace). The extension was confirmed disabled for the workspace afterward, but the expected absence of Python integration boundary errors was violated.
-
-## Environment
-- Target version: 2026.3.1
-- Public availability at report preparation: This version is published on Visual Studio Marketplace (checked 2026-12-02 01:06 UTC).
-- Observed Pylance version: 2026.3.1
-- Build availability: Version 2026.3.1 is published on Visual Studio Marketplace, according to the lookup recorded at 2026-12-02 01:06 UTC. The saved checks used locally supplied builds; equivalence to the Marketplace package was not established.
-- VS Code version: unknown (not recorded)
-- Python version: unknown (not recorded)
-- Operating system: unknown (not recorded)
+`scenarios/issue_8326.py` is an identical conventional scenario entry; use `boundary.py` for the reporter's original file name and coordinates. Do not edit either Python file during the disable/reload check.
 
 ## Evidence and limitations
-This report uses saved test results and a public copy of the retained repro. Verification was not rerun. Any privacy or portability changes to the public copy are listed below.
 
-The same deactivation error occurred in both compared builds. The saved comparison did not identify this as a regression.
-The recorded failure concerns the optional Python Environments extension's deactivation. It does not establish a Pylance semantic defect.
-Despite the deactivation error, legacy selection retained the intended interpreter, the hover returned marker: str, and the complete diagnostic inventory was empty in both recorded sequences.
-The saved checks confirmed workspace identity and extension readiness after reload. The original extension host exited normally, and its replacement responded.
-The exact Python, Python Environments, and Jupyter extension versions were not recorded. Jupyter's presence is an observed setup fact, not an established prerequisite.
-The portable settings explicitly preserve the recorded false preference and basic type-checking mode. Local-only or unrelated editor settings were omitted, and no machine-specific interpreter path is included; select an available interpreter for the public workspace.
-Keep boundary.py unchanged alongside .vscode/settings.json. Its imports are standard-library dependencies, so no Python dependency manifest is necessary.
-This public copy was prepared from completed saved evidence. It was not freshly tested, and no new reproduction result is claimed.
-Local-only or unrelated editor settings were omitted from the portable copy.
-.vscode/settings.json was adjusted for public sharing; the original saved file was not changed or rerun.
+At preparation time this retained workspace has not yet been freshly tested. The tested trigger to attempt is Disable (Workspace) for Python Environments followed by one Reload Window, not merely changing the preference.
+
+Historical observations supplied by the reporter: a subscriptions TypeError during deactivation, but a retained interpreter, `marker: str`, and an empty complete diagnostic inventory afterward. These are not new observations from this workspace.
+
+Unconfirmed reporter prerequisites: original VS Code, OS, Python, Python Environments, Python and Jupyter versions, full TypeError stack, effective original settings beyond the two explicit settings, and compared local build identities. Target Pylance was 2026.3.1. No fix commit or paired baseline/fix build provenance was supplied. Fresh results and exact tested versions must be recorded separately before claiming reproduction or resolution.
+
+This is a concrete partial repro, not proof of Pylance ownership or a semantic defect. No private source, credentials, machine-specific interpreter path, or original private logs are included. Keep runtime evidence outside this public workspace.
+
+### Fresh verification — 2026-12-02 UTC
+
+The sequence above was freshly executed in headless VS Code at an observed 1920×1080 with Marketplace Pylance 2026.3.1, VS Code 1.148.0, Python 3.14.6, Python extension 2026.10.0, Python Environments 1.44.0, and Jupyter 2025.9.1 on Windows 11.
+
+The actual Python Environments Manage menu's **Disable (Workspace)** was followed by exactly one scenario **Reload Window**. A new error was recorded at 01:28:39.380 UTC: `TypeError: Cannot read properties of undefined (reading 'subscriptions')`. Its throwing frame was Python Environments 1.44.0, `dist/extension.js:2:1115566`, `Object.ue [as deactivate]`. This attributes the exception's throw site to Python Environments, not a proven deeper cause or Pylance regression.
+
+After reload, the same folder remained open, Python Environments was explicitly workspace-disabled, and Python/Pylance/Jupyter were ready. The effective false preference and basic type-checking mode were independently read back. Legacy interpreter selection verified the intended existing interpreter. The rendered hover in unchanged `boundary.py` at line 5, column 3 showed `(variable) marker: str`; the complete, untruncated diagnostic list for the analyzed open file was empty, with all Problems severities enabled and filters cleared.
+
+No whole-workspace analysis of unopened files is claimed. Jupyter was present but its necessity was not tested. No fix or paired source builds were supplied, so this is a reproduced symptom, not fix acceptance. Historical versions and the original local builds' equivalence remain unknown. Runtime logs, full stack, screenshots, hashes, and machine-specific interpreter details were kept outside this portable workspace. The owned VS Code session was stopped successfully.

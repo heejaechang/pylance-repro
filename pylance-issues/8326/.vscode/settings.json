@@ -1,3 +1,7 @@
 {
-  "python.analysis.typeCheckingMode": "basic"
+    "python.analysis.diagnosticsSource": "Pylance",
+    "python.analysis.typeCheckingMode": "basic",
+    "python.defaultInterpreterPath": "C:\\dd\\pyrx-monitor\\.generated\\issueSweeper\\workspaces\\8326\\.venv\\Scripts\\python.exe",
+    "python.trace.server": "compact",
+    "python.useEnvironmentsExtension": false
 }
