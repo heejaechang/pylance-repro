@@ -1,2 +1,1 @@
-# Recorded external type-server backend; connection settings were not supplied.
 pyrefly==1.4.1
