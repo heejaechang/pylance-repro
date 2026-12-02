@@ -1,4 +1,4 @@
 {
-  "python.analysis.diagnosticsSource": "Pylance + Pyrefly",
-  "python.analysis.pyreflyVersion": "1.4.1"
+    "python.analysis.diagnosticsSource": "Pylance + Pyrefly",
+    "python.analysis.pyreflyVersion": "1.4.1"
 }
