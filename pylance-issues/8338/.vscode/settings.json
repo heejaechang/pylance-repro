@@ -1,0 +1,7 @@
+{
+  "python.analysis.diagnosticsSource": "Pylance",
+  "python.analysis.typeCheckingMode": "basic",
+  "python.analysis.completeFunctionParens": false,
+  "python.analysis.autoImportCompletions": true,
+  "python.analysis.indexing": true
+}
