@@ -1,0 +1,4 @@
+.venv/
+.qabot-workspace-setup/
+.workspace-locks/
+__pycache__/
