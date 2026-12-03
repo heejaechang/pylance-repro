@@ -1,6 +1,5 @@
 from typing import Final
 
-
 MODULE_LIMIT: Final = 19
 
 
