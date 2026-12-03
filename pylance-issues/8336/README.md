@@ -1,56 +1,119 @@
-Issue: https://github.com/microsoft/pylance-release/issues/8336
+# Imported-function argument diagnostics with external Pyrefly
 
-## Saved failed scenarios
-- Imported function inference and complete argument diagnostics across ordered external launch A-B-A writes, compared with approved baseline
+Original issue: https://github.com/microsoft/pylance-release/issues/8336
+
+Issue title: External Pyrefly diagnostics omit an imported function's argument-type error despite correct hover
+
+Labels at analysis time: none.
+
+Reported public fixture: https://github.com/heejaechang/pylance-repro/tree/main/pylance-issues/8336
+
+The report describes correct hover for an imported function, but no argument-type
+diagnostic with external Pyrefly, including after saving an edit. Built-in Pylance
+reported the expected error. Missing diagnostics preceded a later executable
+A-B-A transition; no regression or component-level cause was established.
 
 ## Reproduction steps
-1. Open the prepared folder as a VS Code workspace. Keep main.py and provider.py together at the workspace root, alongside requirements.txt and .vscode/settings.json.
-2. Use Pylance 2026.3.1 for the recorded public-version comparison. This version was confirmed published on Visual Studio Marketplace at report preparation.
-3. Create a local Python environment with `python -m venv .venv`. Using that environment's Python interpreter, run `python -m pip install -r requirements.txt`, then select the environment in VS Code.
-4. Configure the external server using the recorded values: pyreflyVersion = 1.4.1, typeServerExecutable pointing to the installed environment's Pyrefly executable, and executable arguments ["tsp"]. Resolve the executable locally rather than copying an absolute path from another machine.
-5. Keep the supplied workspace settings: `python.analysis.diagnosticsSource` = `Pylance + Pyrefly` and `python.analysis.typeCheckingMode` = `standard`. Confirm these are the effective settings; the saved checks initially encountered type checking set to off.
-6. Open main.py. It imports choose_label from provider.py and contains both `choose_label(7)` and `choose_label("wrong")`. Hover over choose_label and inspect the complete diagnostic inventory for the file.
-7. Change `choose_label("wrong")` to `choose_label("wrong_value")` and save. Inspect the complete diagnostic inventory again. In the saved check, this real edit advanced the open document to version 2.
-8. As a comparison, change `python.analysis.diagnosticsSource` to `Pylance`. Inspect the same call and hover again. The saved built-in Pylance state reported reportArgumentType while retaining the correct signature.
-9. For the additional recorded transition scenario, re-enable external diagnostics and select executable A, a byte-identical executable alias B, then executable A again through ordered settings writes, without external-readiness waits between writes. Inspect hover immediately after the transition and again after it recovers, and inspect the complete external diagnostic inventory. The missing diagnostics were already observed before this sequence.
 
-Saved entry file: `main.py`.
-
-## Expected behavior
-With external diagnostics enabled and typeCheckingMode explicitly set to standard, `choose_label("wrong")` should produce an argument-type error because provider.py declares the parameter as int.
-After saving the replacement string `"wrong_value"`, the argument-type error should remain and diagnostics should reflect the current document.
-Hover should show `def choose_label(value: int) -> str`. After the A-B-A transition settles, the invalid call should still be diagnosed.
-
-## Actual behavior
-With `Pylance + Pyrefly`, the complete diagnostic inventory was empty even though hover correctly showed `def choose_label(value: int) -> str`. Explicitly changing the effective typeCheckingMode from off to standard did not restore the missing error.
-The saved edit from `"wrong"` to `"wrong_value"` advanced the document to version 2, but the complete inventory remained empty. Recorded diagnostic responses still referred to version 0 rather than the edited document.
-Switching diagnosticsSource to Pylance produced the expected reportArgumentType diagnostic for the same fixture, with correct hover.
-After the ordered A-B-A executable selection, hover eventually recovered the original signature, but the complete external diagnostic inventory remained empty.
-The missing external diagnostics occurred on both compared builds, including Pylance 2026.3.1. The completed comparison did not identify this as a regression between those builds.
-
-## Environment
-- Target version: 2026.3.1
-- Public availability at report preparation: This version is published on Visual Studio Marketplace (checked 2026-12-02 20:38 UTC).
-- Observed Pylance version: 2026.3.1; the exact version of the other compared build is unknown (not recorded)
-- Build availability: 2026.3.1 was published on Visual Studio Marketplace, checked 2026-12-02 at 20:38 UTC. Public availability of the other compared build is unknown (not recorded).
-- VS Code version: unknown (not recorded)
-- Python version: unknown (not recorded)
-- Operating system: unknown (not recorded)
+1. Open this directory as a VS Code folder. Keep `main.py` and `provider.py`
+   together at the root, with `requirements.txt` and `.vscode/settings.json`.
+2. Use Pylance 2026.3.1 for the report's recorded public-version comparison.
+3. Create a Python environment, install `requirements.txt` into it, and select
+   that exact interpreter in VS Code. Verify the installed Pyrefly executable
+   using `--version`; matching the version is not proof of the original binary.
+4. Configure the local Pyrefly executable using its absolute path. The report
+   names `python.analysis.pyreflyVersion = "1.4.1"`, an explicit
+   `python.analysis.typeServerExecutable`, and executable arguments `["tsp"]`.
+   Preserve these inputs where supported by the tested extension. If using the
+   supported absolute-path form of `python.analysis.pyreflyVersion` instead,
+   record that substitution in the evidence; do not copy another machine's path.
+5. Confirm effective `python.analysis.diagnosticsSource = "Pylance + Pyrefly"`
+   and `python.analysis.typeCheckingMode = "standard"`. Establish that the
+   selected external server is actually ready and serving this workspace.
+6. In `main.py`, hover over `choose_label` in `choose_label("wrong")` and inspect
+   the complete diagnostic inventory. Expected: signature
+   `def choose_label(value: int) -> str` and an argument-type error on the string.
+7. Change `"wrong"` to `"wrong_value"` in `main.py`, save, and inspect hover and
+   the complete diagnostic inventory again. The error should remain and refer
+   to the current document.
+8. Switch the diagnostics source to `"Pylance"` as a control and inspect the
+   same invalid call. Expected built-in code: `reportArgumentType`.
+9. Optional additional reported trigger: select external executable A, a
+   byte-identical alias B, then A through ordered settings writes without
+   external-readiness waits between the writes. After the backend settles,
+   inspect hover and diagnostics again. The initial failure did not require
+   this transition. The exact original payloads were not supplied.
 
 ## Evidence and limitations
-This report uses saved test results and a public copy of the retained repro. Verification was not rerun. Any privacy or portability changes to the public copy are listed below.
 
-This public copy was prepared from completed saved evidence. It has not been freshly tested, and no new reproduction or verification claim is made.
-The original provider.py was absent from the supplied files. The added implementation preserves the recorded int parameter and str return annotation; its body is a minimal reconstruction, not recovered original source.
-requirements.txt declares Pyrefly 1.4.1 using the public dependency name. The saved checks used a separately provisioned executable; matching the package name and version does not establish binary equivalence or public package availability.
-The workspace settings now select external diagnostics and standard type checking rather than the final built-in Pylance comparison state. No machine-specific interpreter or executable path is embedded; executable selection is part of local reproduction setup.
-The saved external states initially had typeCheckingMode off. The failure persisted after standard was explicitly applied and its effective workspace value confirmed.
-A bounded wait for the expected bad-argument diagnostic timed out. This was not a pending LSP request, and the empty inventory is not claimed to establish external diagnostic readiness.
-The initial failure preceded the A-B-A sequence, so changed-code causality was not established. The recorded result is an observed failure of the tested external configuration, not a confirmed attribution to a particular product component.
-The saved A-B-A sequence used executable aliases with identical hashes. Exact original settings-write payloads were not supplied; the sequence above describes the recorded operation without claiming to reconstruct those payloads.
-Immediate transition hover was empty on both compared builds, then recovered. This transient observation is not presented as a separate persistent hover defect.
-Settings transitions restarted Pylance, so no same-lifecycle overlap of pending generations was demonstrated.
-The 2026.3.1 comparison recorded an external server exit with code 10 and automatic recreation around A-B-A. Those transitions were not attributed to changes in the other build.
-.vscode/settings.json was adjusted for public sharing; the original saved file was not changed or rerun.
-provider.py was adjusted for public sharing; the original saved file was not changed or rerun.
-requirements.txt was adjusted for public sharing; the original saved file was not changed or rerun.
+- Concrete scenario: `main.py`; support module: `provider.py`; package pin:
+  `requirements.txt`; reported analysis settings: `.vscode/settings.json`.
+- `main.py` preserves both calls from the report. `provider.py` is the report's
+  public reconstruction: only its `int` parameter and `str` return annotations
+  are established; the original function body was not retained.
+- Tested trigger: initial invalid imported call in `main.py`, followed by the
+  real `"wrong"` → `"wrong_value"` edit and save. Both had correct hover but
+  empty external diagnostics. Merely empty diagnostics do not establish
+  external readiness or diagnostic loss; the controls below provide stronger
+  evidence.
+- The report observed empty external diagnostics, correct hover, document
+  version 2 with recorded diagnostic responses referring to version 0, and a
+  built-in `reportArgumentType` control. These are historical observations, not
+  fresh results.
+- Original VS Code, OS, Python, the other compared Pylance build, original
+  binary identity, provider body, and A-B-A settings payloads are unknown.
+  Public Pyrefly 1.4.1 was installed and executed in this investigation; its
+  equivalence to the reporter's original binary remains unconfirmed.
+- No local paths, private product source, credentials, or original private
+  evidence are required by this public workspace. Keep environment and
+  Playwright evidence outside this directory.
+
+### Current investigation
+
+Tested in a real headless VS Code workbench at 1920×1080 with Pylance 2026.3.1,
+Python 3.14.6, Python extension 2026.10.0, and Pyrefly 1.4.1. The selected
+interpreter was verified in VS Code. The observed child process executed the
+verified Pyrefly binary with the `tsp` argument.
+
+| Configuration and action | Observed result |
+| --- | --- |
+| External Pyrefly, no Pyrefly project config; open `main.py` | Correct `choose_label(value: int) -> str` hover; no argument diagnostic |
+| Same configuration; edit `"wrong"` to `"wrong_value"` and save | Correct hover; still no argument diagnostic |
+| Built-in `"Pylance"` control, before and after the edit | `reportArgumentType` on the invalid call |
+| Same edited document and external server; temporarily add `pyrefly.toml` containing `preset = "default"` | Pyrefly `bad-argument-type` appears |
+| Remove that temporary config without editing `main.py` | Diagnostic inventory becomes empty again |
+
+The configuration-only experiment kept the Python document at version 2.
+Independent checks of the same saved `main.py` with Pyrefly 1.4.1 found zero
+errors with `pyrefly check --summary --preset basic main.py`, and the expected
+`bad-argument-type` with `--preset default`. Each checked the scenario module.
+With no project configuration, the CLI explicitly reported using `basic`.
+
+These observations support a Pyrefly preset/configuration explanation for this
+fixture. They do **not** establish diagnostic transport loss, a cache/version
+bug, a regression, or which component should translate Pylance's `standard`
+setting into an external checker's policy. Correct hover alone was not used as
+the external-diagnostics readiness proof: actual Pyrefly diagnostics also
+reached the editor during the temporary configuration experiment.
+
+To repeat the configuration counterfactual, after step 7 create a root
+`pyrefly.toml` containing:
+
+```toml
+preset = "default"
+```
+
+Observe the error, then remove the file and observe again. This is an
+investigation experiment and possible workaround, **not** a recovered reporter
+setting. It is intentionally absent from the baseline workspace.
+
+The executable-alias A-B-A sequence was not rerun. The historical diagnostic
+response version-0 observation was not independently reproduced and must not
+be treated as proof of staleness. The installed Pylance version and bundle
+hashes were recorded privately, but the original Marketplace VSIX hash was not
+recoverable; strict packaged-artifact acceptance therefore remains blocked.
+This does not erase the observed initial/edit behavior or its preset controls.
+
+The public fixture has been restored to `"wrong"` with portable analysis
+settings only. No machine-specific executable path, temporary Pyrefly config,
+private source, environment, screenshot, or log is included here.

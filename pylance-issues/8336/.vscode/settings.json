@@ -1,4 +1,4 @@
 {
-  "python.analysis.diagnosticsSource": "Pylance + Pyrefly",
-  "python.analysis.typeCheckingMode": "standard"
+    "python.analysis.diagnosticsSource": "Pylance + Pyrefly",
+    "python.analysis.typeCheckingMode": "standard"
 }
