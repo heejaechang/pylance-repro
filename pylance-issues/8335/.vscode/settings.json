@@ -1,5 +1,5 @@
 {
-  "python.analysis.diagnosticsSource": "Pylance",
-  "python.analysis.typeCheckingMode": "basic",
-  "python.analysis.diagnosticMode": "openFilesOnly"
+    "python.analysis.diagnosticMode": "openFilesOnly",
+    "python.analysis.diagnosticsSource": "Pylance + Pyrefly",
+    "python.analysis.typeCheckingMode": "basic"
 }
