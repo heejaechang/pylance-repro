@@ -1,0 +1,5 @@
+{
+    "python.analysis.logLevel": "Trace",
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+    "python.trace.server": "compact"
+}
